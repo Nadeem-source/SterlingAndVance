@@ -3,7 +3,6 @@ import fs from 'node:fs';
 import path from 'node:path';
 import dotenv from 'dotenv';
 import express, { type NextFunction, type Request, type Response } from 'express';
-import { createServer as createViteServer } from 'vite';
 import { GOOGLE_APPS_SCRIPT_CODE, SPREADSHEET_SCHEMA } from './src/data/appsScriptTemplate.ts';
 import {
   DEFAULT_BLOGS,
@@ -17,8 +16,9 @@ dotenv.config();
 
 const PORT = Number(process.env.PORT || 3000);
 const ROOT_DIR = process.cwd();
-const AUTH_FILE = path.join(ROOT_DIR, '.admin-auth.json');
-const CONFIG_FILE = path.join(ROOT_DIR, '.sheets-config.json');
+const DATA_DIR = process.env.VERCEL ? '/tmp' : ROOT_DIR;
+const AUTH_FILE = path.join(DATA_DIR, '.admin-auth.json');
+const CONFIG_FILE = path.join(DATA_DIR, '.sheets-config.json');
 
 // In-memory session signing secret if SESSION_SECRET env var is not configured
 const EPHEMERAL_SESSION_SECRET = crypto.randomBytes(32);
@@ -359,7 +359,7 @@ async function callAppsScriptPost(
   }
 }
 
-async function startServer(): Promise<void> {
+export function createApiApp(): express.Express {
   const app = express();
   app.set('trust proxy', 1);
   app.use(express.json({ limit: '1mb' }));
@@ -992,10 +992,18 @@ async function startServer(): Promise<void> {
     }
   });
 
+  return app;
+}
+
+export const app = createApiApp();
+export default app;
+
+async function startServer(): Promise<void> {
   // ---------------------------------------------------------------------------
   // VITE / STATIC SPA SERVING
   // ---------------------------------------------------------------------------
   if (process.env.NODE_ENV !== 'production') {
+    const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
       server: { middlewareMode: true },
       appType: 'spa',
@@ -1014,7 +1022,9 @@ async function startServer(): Promise<void> {
   });
 }
 
-startServer().catch((err) => {
-  console.error('Failed to start server:', err);
-  process.exit(1);
-});
+if (!process.env.VERCEL) {
+  startServer().catch((err) => {
+    console.error('Failed to start server:', err);
+    process.exit(1);
+  });
+}
