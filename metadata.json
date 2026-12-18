@@ -1,0 +1,6 @@
+{
+  "name": "Sterling & Vance",
+  "description": "International corporate consulting, enterprise IT solutions, and strategic advisory platform powered by Google Sheets and Google Apps Script.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
